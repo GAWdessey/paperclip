@@ -44,6 +44,12 @@ export function resolveServerDevWatchIgnorePaths(serverRoot: string): string[] {
     // npm install during reinstall would trigger a restart mid-request
     // if tsx watch sees the new files. Exclude the managed plugins dir.
     process.env.HOME + "/.paperclip/adapter-plugins",
+    // The checkout root's own node_modules, for the same reason. It sits above
+    // the watch root, so `**/node_modules/**` does not cover it: tsx resolves
+    // it as `../node_modules/...`, which that leading-`**` glob never matches.
+    // Any dependency install - including one an agent runs mid-task - would
+    // otherwise restart the server and kill every in-flight run company-wide.
+    "../node_modules",
   ]) {
     addIgnorePath(ignorePaths, path.resolve(serverRoot, relativePath));
   }

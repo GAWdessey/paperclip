@@ -42,4 +42,23 @@ describe("resolveServerDevWatchIgnorePaths", () => {
     expect(ignorePaths).toContain("**/{node_modules,bower_components,vendor}/**");
     expect(ignorePaths).toContain("**/.vite-temp/**");
   });
+
+  it("excludes the checkout root's own node_modules by absolute path", () => {
+    // The root node_modules sits above the watch root, so tsx sees changes in
+    // it as `../node_modules/...` and the leading-`**` glob never matches. Any
+    // dependency install would then restart the server and kill every
+    // in-flight agent run, so the absolute path has to be excluded outright.
+    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "paperclip-dev-watch-root-"));
+    const checkoutRoot = path.join(tempRoot, "repo");
+    const serverRoot = path.join(checkoutRoot, "server");
+    const rootNodeModules = path.join(checkoutRoot, "node_modules");
+
+    fs.mkdirSync(serverRoot, { recursive: true });
+    fs.mkdirSync(rootNodeModules, { recursive: true });
+
+    const ignorePaths = resolveServerDevWatchIgnorePaths(serverRoot);
+
+    expect(ignorePaths).toContain(rootNodeModules);
+    expect(ignorePaths).toContain(`${rootNodeModules.replaceAll(path.sep, "/")}/**`);
+  });
 });
